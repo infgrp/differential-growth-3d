@@ -18,9 +18,20 @@ export default function GrowthMesh({ sim, ctl, palette, onStats }) {
   }, [sim]);
   useEffect(() => () => geo.dispose(), [geo]);
 
+  // 날카롭게 접힌 곳에서는 이웃 정점 법선이 거의 반대라 삼각형 안에서 보간한 법선이 0 이 될 수 있다.
+  // normalize(0) = NaN 픽셀이 생기면 빛 번짐(bloom)이 그것을 화면 전체로 퍼뜨려 검게 만든다 → 셰이더에서 막는다
+  const safeShader = useMemo(() => (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+        if (!(length(normal) > 1e-4) || any(isnan(normal))) normal = vec3(0.0, 0.0, 1.0);`)
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        if (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);`);
+  }, []);
+
   const fitScale = useRef(1), lastTopo = useRef(-1), statT = useRef(0), stepsAcc = useRef(0);
   useFrame((state, delta) => {
     const c = ctl.current;
+    if (window.__growth) { window.__growth.group = group.current; window.__growth.geo = geo; window.__growth.state = state; }
     // 시간 예산 안에서 여러 단계 (느린 컴퓨터에서도 화면은 부드럽게)
     if (c.running) {
       const t0 = performance.now();
@@ -48,7 +59,7 @@ export default function GrowthMesh({ sim, ctl, palette, onStats }) {
   return (
     <group ref={group}>
       <mesh geometry={geo} frustumCulled={false}>
-        <meshPhysicalMaterial ref={mat} vertexColors roughness={0.42} metalness={0.05} clearcoat={0.55} clearcoatRoughness={0.25}
+        <meshPhysicalMaterial ref={mat} onBeforeCompile={safeShader} vertexColors roughness={0.42} metalness={0.05} clearcoat={0.55} clearcoatRoughness={0.25}
           sheen={0.7} sheenRoughness={0.45} sheenColor={palette.sheen || '#ffffff'} side={THREE.DoubleSide} envMapIntensity={0.9} />
       </mesh>
       <mesh geometry={geo} frustumCulled={false}>

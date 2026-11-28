@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, useCallback } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment, Lightformer, Sparkles } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
+import { EffectComposer, Vignette } from '@react-three/postprocessing';
 import { GrowthSim } from './sim/GrowthSim.js';
 import GrowthMesh from './components/GrowthMesh.jsx';
 import { PRESETS, makeParams } from './presets.js';
@@ -32,7 +32,7 @@ export default function App() {
   const sim = useMemo(() => new GrowthSim(CAP), []);
   const [preset, setPreset] = useState('coral');
   const [maxV, setMaxV] = useState(40000);
-  const [ui, setUi] = useState({ running: true, speed: 8, wire: false, curv: true, rotate: true, kr: 0.6, kb: PRESETS.coral.params.kb, rate: 1 });
+  const [ui, setUi] = useState({ running: true, speed: 8, wire: false, curv: true, rotate: true, kr: makeParams('coral').kr, kb: makeParams('coral').kb, rate: 1 });
   const [stats, setStats] = useState({ nv: 0, nt: 0, steps: 0, sps: 0, area: 1 });
   const [help, setHelp] = useState(false);
   const ctl = useRef({ running: true, speed: 8, budget: 14, wire: false, curv: true });
@@ -47,7 +47,7 @@ export default function App() {
     ctl.current.running = true;
   }, [preset, maxV, sim, ui.kr, ui.kb, ui.rate]);
   if (!sim.params) sim.reset(makeParams('coral', { maxV }));
-  if (typeof location !== 'undefined' && location.search.includes('debug')) window.__growth = { sim, ctl };   // 자동 점검용
+  if (typeof location !== 'undefined' && location.search.includes('debug')) Object.assign(window.__growth ??= {}, { sim, ctl });   // 자동 점검용
 
   const set = (k, v) => {
     setUi(u => ({ ...u, [k]: v }));
@@ -77,8 +77,8 @@ export default function App() {
         <GrowthMesh sim={sim} ctl={ctl} palette={P.palette} onStats={setStats} />
         <Sparkles count={500} scale={[16, 10, 16]} size={1.6} speed={0.25} opacity={0.45} color="#a8d8ff" />
         <OrbitControls enableDamping autoRotate={ui.rotate} autoRotateSpeed={0.6} minDistance={2.5} maxDistance={30} />
+        {/* 빛 번짐(bloom)은 쓰지 않는다: 드물게 생기는 NaN 픽셀 하나를 축소 단계가 큰 사각형으로 퍼뜨려 화면이 검어진다 */}
         <EffectComposer multisampling={4}>
-          <Bloom intensity={0.45} luminanceThreshold={0.72} luminanceSmoothing={0.2} mipmapBlur />
           <Vignette offset={0.25} darkness={0.75} />
         </EffectComposer>
         <Capture register={f => (capRef.current = f)} />
