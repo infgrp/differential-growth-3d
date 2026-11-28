@@ -1,0 +1,25 @@
+{
+  "name": "differential-growth-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "3D 미분 성장(Differential Growth) — React Three Fiber 실시간 형태 형성 시뮬레이션",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "postprocessing": "^6.39.6",
+    "react": "~19.2.0",
+    "react-dom": "~19.2.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^7.0.0"
+  }
+}
